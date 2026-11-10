@@ -55,7 +55,6 @@
 	"command-finding": "Polymorph is looking for conflicts, big modpack ? grab a snack...",
 	"command-reloading": "Polymorph is reloading the denylist...",
 	"conflicts-loading": "Looking for conflicts, big modpack ? grab a snack...",
-	"conflicts-more": "(+{0} more)",
 	"conflicts-denied": "Denied",
 	"conflicts-allowed": "Allowed",
 	"conflicts-prev": "Previous",

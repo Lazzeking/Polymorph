@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using ProtoBuf;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -68,14 +67,6 @@ public partial class PolymorphMod
         SendToEveryone(_serverApi);
         player.SendMessage(GlobalConstants.GeneralChatGroup, Lang.Get("polymorph:settings-saved"), EnumChatType.Notification);
     }
-}
-
-// Only the settings travel: the denylist is not a ProtoMember, so it stays as it is on the server.
-[ProtoContract]
-public class SettingsEditPacket
-{
-    [ProtoMember(1)]
-    public PolymorphConfig? Settings { get; set; }
 }
 
 internal sealed class PolymorphSettingsDialog : GuiDialog

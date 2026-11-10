@@ -7,23 +7,17 @@ using Vintagestory.API.Config;
 
 namespace Polymorph;
 
-public sealed class PolymorphChoiceDialog : GuiDialog
+public sealed partial class PolymorphChoiceDialog : GuiDialog
 {
     private const double Padding = 6;
     private const int MaxColumns = 8;
 
-    private Action<int>? _onSelected;
-    private List<ItemStack?> _outputs = new();
+    private ChoicePanel? _panel;
     private ChoiceInventory? _inventory;
-    private double _buttonX;
-    private double _buttonY;
-    private double _buttonWidth;
-    private double _buttonHeight;
+    private ChoiceAnchor _anchor;
     private bool _below;
     private bool _standalone;
     private string? _caption;
-    private List<string?>? _labels;
-    private List<string?>? _notes;
 
     // A caption gets this width at least, and as many lines above the slots as its text wraps into.
     private const double CaptionWidth = 280;
@@ -50,49 +44,45 @@ public sealed class PolymorphChoiceDialog : GuiDialog
 
     // Below puts the panel under the button instead of beside it, for a button that sits between two slots.
     // A caption explains the choice when the panel opens on its own, away from the window it belongs to.
-    // Labels go under each result, and notes are added to its tooltip, for example when a barrel makes it.
-    public void Open(double renderX, double renderY, double outerWidth, double outerHeight, IReadOnlyList<ItemStack?> outputs, int active, Action<int> onSelected, object owner, bool below = false, bool standalone = false, string? caption = null, IReadOnlyList<string?>? labels = null, IReadOnlyList<string?>? notes = null)
+    public void Open(ChoiceAnchor anchor, ChoicePanel panel, object owner, bool below = false, bool standalone = false, string? caption = null)
     {
         _below = below;
         _standalone = standalone;
         _caption = caption;
-        _labels = labels?.ToList();
-        _notes = notes?.ToList();
-        _outputs = new List<ItemStack?>(outputs);
-        _onSelected = onSelected;
+        _panel = panel;
         Owner = owner;
-        _buttonX = renderX;
-        _buttonY = renderY;
-        _buttonWidth = outerWidth;
-        _buttonHeight = outerHeight;
-        _signature = Signature(outputs, active) + "|" + string.Join("|", labels ?? Array.Empty<string?>());
-        Compose(renderX, renderY, outerWidth, outerHeight, active);
+        _anchor = anchor;
+        _signature = Signature(panel);
+        Compose();
         if (!IsOpened())
         {
             TryOpen();
         }
     }
 
-    // Rebuilds the open panel in place when its results or the selected one changed.
-    public void Refresh(IReadOnlyList<ItemStack?> outputs, int active, Action<int> onSelected, IReadOnlyList<string?>? labels = null, IReadOnlyList<string?>? notes = null)
+    // Rebuilds the open panel in place when its results or the selected one changed. A new click action is always
+    // taken, so a click acts on the results as they are now.
+    public void Refresh(ChoicePanel panel)
     {
-        _onSelected = onSelected;
-        string signature = Signature(outputs, active) + "|" + string.Join("|", labels ?? Array.Empty<string?>());
-        if (!IsOpened() || signature == _signature)
+        if (!IsOpened())
         {
             return;
         }
 
-        _signature = signature;
-        _outputs = new List<ItemStack?>(outputs);
-        _labels = labels?.ToList();
-        _notes = notes?.ToList();
-        Compose(_buttonX, _buttonY, _buttonWidth, _buttonHeight, active);
+        string signature = Signature(panel);
+        bool changed = signature != _signature;
+        _panel = panel;
+        if (changed)
+        {
+            _signature = signature;
+            Compose();
+        }
     }
 
-    private static string Signature(IReadOnlyList<ItemStack?> outputs, int active)
+    private static string Signature(ChoicePanel panel)
     {
-        return active + "|" + string.Join("|", outputs.Select(stack => stack?.Collectible?.Code + " x" + stack?.StackSize));
+        return panel.Active + "|" + string.Join("|", panel.Outputs.Select(stack => stack?.Collectible?.Code + " x" + stack?.StackSize))
+            + "|" + string.Join("|", panel.Labels ?? Array.Empty<string?>());
     }
 
     public override void OnMouseDown(MouseEvent args)
@@ -120,7 +110,7 @@ public sealed class PolymorphChoiceDialog : GuiDialog
 
     private bool OverButton(int x, int y)
     {
-        return x >= _buttonX && x < _buttonX + _buttonWidth && y >= _buttonY && y < _buttonY + _buttonHeight;
+        return _anchor.Contains(x, y);
     }
 
     public override bool OnMouseClickSlot(ItemSlot slot)
@@ -131,14 +121,14 @@ public sealed class PolymorphChoiceDialog : GuiDialog
         }
 
         int index = _inventory.GetSlotId(slot);
-        if (index < 0 || index >= _outputs.Count)
+        if (_panel == null || index < 0 || index >= _panel.Outputs.Count)
         {
             return false;
         }
 
-        Action<int>? onSelected = _onSelected;
+        Action<int> onSelected = _panel.OnSelected;
         TryClose();
-        onSelected?.Invoke(index);
+        onSelected(index);
         return true;
     }
 
@@ -165,22 +155,33 @@ public sealed class PolymorphChoiceDialog : GuiDialog
         }
 
         _inventory = null;
-        _outputs.Clear();
-        _labels = null;
-        _notes = null;
-        _onSelected = null;
+        _panel = null;
         Owner = null;
     }
 
-    private void Compose(double renderX, double renderY, double outerWidth, double outerHeight, int active)
+    private void Compose()
     {
-        int columns = Math.Min(MaxColumns, _outputs.Count);
-        int rows = (_outputs.Count + columns - 1) / columns;
-        _inventory = new ChoiceInventory(columns * rows, capi);
-        for (int i = 0; i < _outputs.Count; i++)
+        if (_panel == null)
         {
-            _inventory[i].Itemstack = _outputs[i]?.Clone();
-            ((ChoiceSlot)_inventory[i]).Note = _notes != null && i < _notes.Count ? _notes[i] : null;
+            return;
+        }
+
+        IReadOnlyList<ItemStack?> outputs = _panel.Outputs;
+        IReadOnlyList<string?>? labels = _panel.Labels;
+        IReadOnlyList<string?>? notes = _panel.Notes;
+        int active = _panel.Active;
+        double renderX = _anchor.X;
+        double renderY = _anchor.Y;
+        double outerWidth = _anchor.Width;
+        double outerHeight = _anchor.Height;
+
+        int columns = Math.Min(MaxColumns, outputs.Count);
+        int rows = (outputs.Count + columns - 1) / columns;
+        _inventory = new ChoiceInventory(columns * rows, capi);
+        for (int i = 0; i < outputs.Count; i++)
+        {
+            _inventory[i].Itemstack = outputs[i]?.Clone();
+            ((ChoiceSlot)_inventory[i]).Note = notes != null && i < notes.Count ? notes[i] : null;
         }
 
         float scale = RuntimeEnv.GUIScale;
@@ -195,10 +196,10 @@ public sealed class PolymorphChoiceDialog : GuiDialog
         double cellWidth = 0;
         double labelHeight = 0;
         ElementBounds slots;
-        if (_labels != null)
+        if (labels != null)
         {
             cellWidth = slotSizeUnscaled + 8;
-            foreach (string? label in _labels)
+            foreach (string? label in labels)
             {
                 if (label != null)
                 {
@@ -273,7 +274,7 @@ public sealed class PolymorphChoiceDialog : GuiDialog
             composer.AddStaticText(_caption, captionFont, captionBounds);
         }
 
-        if (_labels == null)
+        if (labels == null)
         {
             SingleComposer = composer
                 .AddItemSlotGrid(_inventory, _ => { }, columns, slots, "choices")
@@ -283,13 +284,13 @@ public sealed class PolymorphChoiceDialog : GuiDialog
         }
 
         double rowHeight = slotSizeUnscaled + labelHeight + 8;
-        for (int i = 0; i < _outputs.Count; i++)
+        for (int i = 0; i < outputs.Count; i++)
         {
             double cellX = slots.fixedX + (i % columns) * cellWidth;
             double cellY = slots.fixedY + (i / columns) * rowHeight;
             ElementBounds slot = ElementStdBounds.SlotGrid(EnumDialogArea.None, cellX + (cellWidth - slotSizeUnscaled) / 2, cellY, 1, 1);
             composer.AddItemSlotGrid(_inventory, _ => { }, 1, new[] { i }, slot, "choice" + i);
-            string? label = i < _labels.Count ? _labels[i] : null;
+            string? label = i < labels.Count ? labels[i] : null;
             if (label != null)
             {
                 composer.AddStaticText(label, labelFont, ElementBounds.Fixed(cellX, cellY + slotSizeUnscaled + 4, cellWidth, labelHeight));
@@ -297,7 +298,7 @@ public sealed class PolymorphChoiceDialog : GuiDialog
         }
 
         SingleComposer = composer.Compose();
-        if (active >= 0 && active < _outputs.Count)
+        if (active >= 0 && active < outputs.Count)
         {
             SingleComposer.GetSlotGrid("choice" + active)?.HighlightSlot(active);
         }

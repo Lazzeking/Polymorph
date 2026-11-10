@@ -5,7 +5,6 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ProtoBuf;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.Util;
@@ -181,40 +180,6 @@ public static class GrindingOverloads
     }
 
     public sealed record Capture(ICoreAPI Api, EnumJsonPatchOp Op, string Domain, string Source, Dictionary<string, string> Before);
-}
-
-[ProtoContract]
-public class GrindingOverload
-{
-    [ProtoMember(1)]
-    public string Domain { get; set; } = "";
-
-    [ProtoMember(2)]
-    public string Code { get; set; } = "";
-
-    // The grindingPropsByType key, or empty for grindingProps itself.
-    [ProtoMember(3)]
-    public string Pattern { get; set; } = "";
-
-    [ProtoMember(4)]
-    public string Stack { get; set; } = "";
-
-    [ProtoMember(5)]
-    public string Source { get; set; } = "";
-
-    public bool Matches(string domain, string code, string pattern)
-    {
-        return Domain.Equals(domain, StringComparison.OrdinalIgnoreCase)
-            && Code.Equals(code, StringComparison.OrdinalIgnoreCase)
-            && Pattern == pattern;
-    }
-}
-
-[ProtoContract]
-public class GrindingOverloadsPacket
-{
-    [ProtoMember(1)]
-    public GrindingOverload[] Entries { get; set; } = Array.Empty<GrindingOverload>();
 }
 
 // The loader's main pass. The file is read from the loader's own cache, or from its asset before the loader first loads it.

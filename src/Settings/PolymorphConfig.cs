@@ -94,11 +94,11 @@ internal static class ConfigKitBridge
         typeof(string), typeof(object), typeof(string), typeof(Action), typeof(Action<string>), typeof(Action)
     };
 
-    public static bool Register(ICoreAPI api, PolymorphConfig config, string file, Action onSyncedFromServer, Action<string> onSettingChanged)
+    public static void Register(ICoreAPI api, PolymorphConfig config, string file, Action onSyncedFromServer, Action<string> onSettingChanged)
     {
         if (!api.ModLoader.IsModEnabled("configkit"))
         {
-            return false;
+            return;
         }
 
         try
@@ -108,16 +108,14 @@ internal static class ConfigKitBridge
             if (register == null)
             {
                 api.Logger.Warning("Polymorph found ConfigKit but not its RegisterManagedConfig, so its settings have no in-game screen.");
-                return false;
+                return;
             }
 
             register.Invoke(system, new object?[] { "polymorph", config, file, onSyncedFromServer, onSettingChanged, null });
-            return true;
         }
         catch (Exception exception)
         {
             api.Logger.Warning("Polymorph could not register its settings with ConfigKit: {0}", exception.Message);
-            return false;
         }
     }
 }
