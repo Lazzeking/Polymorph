@@ -1,0 +1,9 @@
+{
+	"worldconfig-category-crafting": "Crafting",
+	"worldattribute-gridRecipePicker": "Crafting grid recipe picker",
+	"worldattribute-gridRecipePicker-desc": "Which mod picks the recipe when the same items in the crafting grid can make more than one thing. Auto: whichever one is installed, and neither while both are, until you pick one",
+	"worldconfig-gridRecipePicker-Auto": "Auto",
+	"worldconfig-gridRecipePicker-Polymorph": "Polymorph",
+	"worldconfig-gridRecipePicker-HandbookOpt": "Handbook & Craft Opt",
+	"worldconfig-gridRecipePicker-None": "None (vanilla)"
+}

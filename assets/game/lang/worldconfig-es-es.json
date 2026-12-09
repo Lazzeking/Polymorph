@@ -1,0 +1,9 @@
+{
+  "worldconfig-category-crafting": "Fabricación",
+  "worldattribute-gridRecipePicker": "Selector de recetas de la cuadrícula",
+  "worldattribute-gridRecipePicker-desc": "Qué mod elige la receta cuando una misma combinación de objetos de la cuadrícula de fabricación permite obtener varios resultados. Automático: se usa el selector del único mod instalado; si están instalados los dos, ninguno toma el control hasta que elijas uno.",
+  "worldconfig-gridRecipePicker-Auto": "Automático",
+  "worldconfig-gridRecipePicker-Polymorph": "Polymorph",
+  "worldconfig-gridRecipePicker-HandbookOpt": "Handbook & Craft Opt",
+  "worldconfig-gridRecipePicker-None": "Ninguno (juego base)"
+}

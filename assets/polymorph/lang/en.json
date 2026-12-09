@@ -72,5 +72,6 @@
 	"conflicts-player-only": "The conflicts screen needs a player to open for, from the console /polymorph conflicts still writes the file",
 	"conflicts-screen-no-privilege": "Only admins (controlserver privilege) can open the Polymorph conflicts screen",
 	"conflicts-no-privilege": "Only admins (controlserver privilege) can change the denylist",
-	"ground-into-more": "When ground: Turns into {0}x {1} and {2} more"
+	"ground-into-more": "When ground: Turns into {0}x {1} and {2} more",
+	"grid-picker-choose": "Polymorph and Handbook & Craft Opt both bring a crafting grid recipe picker, so both sit this one out (vanilla grid) until you pick one: <a href=\"command:///worldconfig gridRecipePicker polymorph\">Polymorph</a>, <a href=\"command:///worldconfig gridRecipePicker handbookopt\">Handbook & Craft Opt</a> or <a href=\"command:///worldconfig gridRecipePicker none\">neither</a> (or /worldconfig gridRecipePicker polymorph, handbookopt or none). Everyone needs to rejoin after that"
 }

@@ -1,0 +1,15 @@
+{
+	"playStyles": [],
+	"worldConfigAttributes": [
+		{
+			"category": "crafting",
+			"code": "gridRecipePicker",
+			"dataType": "dropdown",
+			"values": ["auto", "polymorph", "handbookopt", "none"],
+			"names": ["Auto", "Polymorph", "HandbookOpt", "None"],
+			"default": "auto",
+			"onCustomizeScreen": true,
+			"onlyDuringWorldCreate": false
+		}
+	]
+}

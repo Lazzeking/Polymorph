@@ -170,6 +170,7 @@ public partial class PolymorphMod : ModSystem
             .SetMessageHandler<SettingsEditPacket>(OnSettingsEdit);
         api.Event.PlayerNowPlaying += SendGrindingOverloads;
         api.Event.PlayerNowPlaying += SendDenyList;
+        api.Event.PlayerNowPlaying += TellGridPickerChoice;
         api.Event.RegisterEventBusListener(OnImmSaved, 0.5, ImmSavedEvent);
         RegisterCommands(api);
     }

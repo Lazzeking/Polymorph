@@ -1,5 +1,7 @@
 # Polymorph
 
+> **Shift-click crafting weirdness?** If shift-clicking the crafting output drops a different recipe on the ground, or gives you a free item when your inventory fills up, that's vanilla, not Polymorph (it happens without Polymorph too, see [VintageStory-Issues#9858](https://github.com/anegostudios/VintageStory-Issues/issues/9858)). [Shift Craft Fix](https://mods.vintagestory.at/shiftcraftfix) is a small separate mod that fixes both.
+
 Just like that, remember the other block game mod ? Yup, this block game too now has one! The survival crafting grid can make more than one item from the same ingredients if there are multiple recipes present, a button shows up next to the output slot so that you can click it and pick the result you want.
 
 There are some more things that what was the original project i forked (Recipe Selector), other than adding a little icon and making it more than just cycling, i added some server side denylist for conflicts that could emerge, for these there are 4 commands added that are only available to server admins (or yourself if you play in sp).

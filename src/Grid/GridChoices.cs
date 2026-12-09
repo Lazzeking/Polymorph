@@ -5,6 +5,7 @@ using System.Reflection;
 using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
 using Vintagestory.API.Server;
 using Vintagestory.Common;
 
@@ -43,6 +44,13 @@ public partial class PolymorphMod
             {
                 player = grid.Api.World.PlayerByUid(uid);
             }
+        }
+
+        // Another picker owns the grid, or none does: the grid stays exactly as the game (or that picker) left it.
+        if (!GridPicker.OwnsGrid(grid.Api))
+        {
+            mod.SetCurrent(player, slots, new List<GridRecipe>(), "");
+            return;
         }
 
         // When the game's search finds nothing, nothing crafts: another mod may hide recipes there on purpose.
@@ -119,7 +127,7 @@ public partial class PolymorphMod
 
     private void OnRecipeSelected(IServerPlayer fromPlayer, SelectRecipePacket packet)
     {
-        if (string.IsNullOrEmpty(packet.Arrangement) || string.IsNullOrEmpty(packet.RecipeKey))
+        if (string.IsNullOrEmpty(packet.Arrangement) || string.IsNullOrEmpty(packet.RecipeKey) || _serverApi == null || !GridPicker.OwnsGrid(_serverApi))
         {
             return;
         }
@@ -128,13 +136,22 @@ public partial class PolymorphMod
         Rerun(fromPlayer);
     }
 
+    // While both pickers are installed and nobody picked one, both are off, so an admin joining is told how to pick.
+    private void TellGridPickerChoice(IServerPlayer player)
+    {
+        if (_serverApi != null && player.HasPrivilege(Privilege.controlserver) && GridPicker.NeedsChoice(_serverApi))
+        {
+            player.SendMessage(GlobalConstants.GeneralChatGroup, Lang.Get("polymorph:grid-picker-choose"), EnumChatType.Notification);
+        }
+    }
+
     private void SetCurrent(IPlayer? player, ItemSlot[] slots, List<GridRecipe> matches, string activeKey)
     {
-        if (player != null && activeKey.Length > 0)
-        {
-            _choices[(player.PlayerUID, ArrangementKey(slots))] = activeKey;
-        }
-
+        // Not done on purpose: remembering the recipe shown here. Only a choice the player clicks is remembered, and it is
+        // kept while its recipe does not match, for example when a slot holds too few items for it, so it comes back once
+        // it matches again. Remembering what was shown would let a passing state (items still being placed, or the client
+        // seeing slot updates one at a time) replace that choice, and the client and server could end up on different
+        // recipes. Without a click both sides show the game's own pick for these slots.
         if (GridIsClient(player))
         {
             string arrangement = ArrangementKey(slots);

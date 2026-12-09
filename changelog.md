@@ -1,3 +1,9 @@
+## Version 3.0.1 (2026-12-09)
+
+- Works alongside Handbook & Craft Opt, which has its own crafting grid recipe picker: the world setting `gridRecipePicker` (auto, polymorph, handbookopt or none) says which one runs, set with `/worldconfig gridRecipePicker polymorph` or in the world's settings. With both mods installed and nothing picked yet, both stay off and admins get a chat message on how to pick. Players need to rejoin after a change
+- Spanish translations (Spain and Latin America), proofread and corrected by Nilsson
+- The crafting grid only remembers the recipe a player picks. Before, the recipe showing while the items were still going in, or after a craft left too few for the picked one, replaced the pick, so another result could come back first, and the client could show one recipe while the server crafted another
+
 ## Version 3.0.0 (2026-10-30)
 
 - Polymorph is now feature complete: the crafting grid, the quern, the cooking pot and the barrel, with settings and a conflicts screen. From here on it only gets maintenance and bug fixes; ideas are still welcome, see the README
