@@ -10,7 +10,7 @@
     <RootNamespace>Polymorph</RootNamespace>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
-    <!-- Flatpak 1.22.7. Export VINTAGE_STORY to override this if the install moves. -->
+    <!-- Flatpak install. Export VINTAGE_STORY (or -p:VINTAGE_STORY=...) to override, e.g. a 1.23 pre in Downloads. -->
     <VINTAGE_STORY Condition="'$(VINTAGE_STORY)' == ''">/var/lib/flatpak/app/at.vintagestory.VintageStory/x86_64/stable/active/files/extra/vintagestory</VINTAGE_STORY>
   </PropertyGroup>
 

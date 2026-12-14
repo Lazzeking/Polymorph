@@ -2,7 +2,7 @@
 # Starts Vintage Story with its own data folder and only Polymorph, the double-recipe test mod and the mods you name,
 # to check a problem report without touching your normal mods, settings or saves.
 #
-#   tools/test-instance.sh <instance> [mod ...] [--fresh] [--no-mod] [--creative]
+#   tools/test-instance.sh <instance> [mod ...] [--fresh] [--no-mod] [--creative] [--game <dir>]
 #
 #   instance    name of the test folder, for example insanemonkey
 #   mod         a mod id (overhaullib), optionally with a version (ardynleveling@1.0.17), or a path to a mod zip or
@@ -11,8 +11,11 @@
 #   --fresh     delete the world this run opens first, the other one stays
 #   --no-mod    leave Polymorph and the test mod out, to see whether a problem happens without them
 #   --creative  a creative flat world instead, its own one next to the survival one
+#   --game DIR  run and build against a standalone install (for example a 1.23 pre). Without this, Flatpak is used.
+#               VINTAGE_STORY can be set instead of --game.
 #
 # Example: tools/test-instance.sh insanemonkey overhaullib overhaulliblegacycompat ardynleveling@1.0.17
+# Example: tools/test-instance.sh pre4 --game ~/Downloads/vintagestory1_23_pre4 --creative
 #
 # The instance lives inside the Flatpak's own folder, because the Flatpak cannot read anywhere else. Its logs are in
 # <instance>/Logs. The first start copies your clientsettings.json so you stay logged in.
@@ -48,6 +51,8 @@ NAME=""
 INSTANCE=""
 FRESH=false
 OWN_MODS=true
+# Empty means Flatpak. Set by --game or VINTAGE_STORY.
+GAME_DIR="${VINTAGE_STORY:-}"
 MODS=()
 SOURCES=()
 
@@ -66,8 +71,8 @@ parse_args() {
     INSTANCE="$INSTANCES/$NAME"
     shift
 
-    for arg in "$@"; do
-        case $arg in
+    while [[ $# -gt 0 ]]; do
+        case $1 in
             --fresh) FRESH=true ;;
             # --no-<modid> is the older name, kept so it keeps working
             --no-mod | "--no-$MAIN_MOD_ID") OWN_MODS=false ;;
@@ -77,13 +82,33 @@ parse_args() {
                 WORLD=$CREATIVE_WORLD
                 PLAY_STYLE=creativebuilding
                 ;;
+            --game)
+                if [[ $# -lt 2 || $2 == -* ]]; then
+                    echo "--game needs a Vintage Story install directory" >&2
+                    usage
+                fi
+                GAME_DIR=$2
+                shift
+                ;;
+            --game=*)
+                GAME_DIR=${1#--game=}
+                ;;
             -*)
-                echo "Unknown option: $arg" >&2
+                echo "Unknown option: $1" >&2
                 usage
                 ;;
-            *) MODS+=("$arg") ;;
+            *) MODS+=("$1") ;;
         esac
+        shift
     done
+
+    if [[ -n $GAME_DIR ]]; then
+        GAME_DIR=$(realpath "$GAME_DIR")
+        if [[ ! -x $GAME_DIR/Vintagestory ]]; then
+            echo "No Vintagestory binary in $GAME_DIR" >&2
+            exit 1
+        fi
+    fi
 }
 
 # Works out every named mod and its dependencies before anything changes, so a typo or a missing mod stops the run.
@@ -139,7 +164,14 @@ EOF
 # The build's own packaging step installs this repository's mods into the folder it is given
 install_own_mods() {
     if $OWN_MODS; then
-        dotnet build "$PROJECT_FILE" -c "$BUILD_CONFIG" -p:ModsFolder="$INSTANCE/Mods" -nologo -v:q
+        local -a build_args=(
+            "$PROJECT_FILE" -c "$BUILD_CONFIG" -p:ModsFolder="$INSTANCE/Mods" -nologo -v:q
+        )
+        # Point the project references at the same install we are about to run
+        if [[ -n $GAME_DIR ]]; then
+            build_args+=(-p:VINTAGE_STORY="$GAME_DIR")
+        fi
+        dotnet build "${build_args[@]}"
     fi
 }
 
@@ -156,7 +188,14 @@ start_game() {
     echo "World: $WORLD"
     echo "Logs: $INSTANCE/Logs"
 
-    flatpak run "$APP_ID" --dataPath "$INSTANCE" --openWorld "$WORLD" --playStyle "$PLAY_STYLE" --tracelog
+    local -a run_args=(--dataPath "$INSTANCE" --openWorld "$WORLD" --playStyle "$PLAY_STYLE" --tracelog)
+    if [[ -n $GAME_DIR ]]; then
+        echo "Game: $GAME_DIR"
+        # Run from the install so native libs and assets resolve the same way as a normal start
+        (cd "$GAME_DIR" && ./Vintagestory "${run_args[@]}")
+    else
+        flatpak run "$APP_ID" "${run_args[@]}"
+    fi
 }
 
 main() {

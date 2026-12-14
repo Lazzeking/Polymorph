@@ -1,11 +1,11 @@
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.Datastructures;
+using Vintagestory.API.Server;
 using Vintagestory.GameContent;
 
 namespace Polymorph;
@@ -22,22 +22,36 @@ public static class BarrelRecipeMatchPatch
     }
 }
 
-// The player the barrel is reacting to: pouring into it with a bucket happens in the block's interaction, before the
-// barrel knows who did it, and items moved in its window arrive as a client packet. The player is the second argument
-// of one and the first of the other, so it is found by its type.
+// Pouring with a bucket goes through the block interaction before the barrel knows who did it.
 [HarmonyPatchCategory(BarrelChoices.PatchCategory)]
-[HarmonyPatch]
-public static class BarrelActorPatch
+[HarmonyPatch(typeof(BlockBarrel), nameof(BlockBarrel.OnBlockInteractStart))]
+public static class BarrelInteractActorPatch
 {
-    public static IEnumerable<MethodBase> TargetMethods()
+    public static void Prefix(IPlayer byPlayer)
     {
-        yield return AccessTools.DeclaredMethod(typeof(BlockBarrel), nameof(BlockBarrel.OnBlockInteractStart));
-        yield return AccessTools.DeclaredMethod(typeof(BlockEntityBarrel), nameof(BlockEntityBarrel.OnReceivedClientPacket));
+        BarrelChoices.SetActor(byPlayer);
     }
 
-    public static void Prefix(object[] __args)
+    public static void Finalizer()
     {
-        BarrelChoices.SetActor(__args.OfType<IPlayer>().FirstOrDefault());
+        BarrelChoices.SetActor(null);
+    }
+}
+
+// Items moved in the barrel window arrive as a client packet. 1.23 added a by-ref access-perms argument, so this
+// cannot share an object[] __args patch with the interact method above.
+[HarmonyPatchCategory(BarrelChoices.PatchCategory)]
+[HarmonyPatch]
+public static class BarrelPacketActorPatch
+{
+    public static MethodBase TargetMethod()
+    {
+        return AccessTools.DeclaredMethod(typeof(BlockEntityBarrel), nameof(BlockEntityBarrel.OnReceivedClientPacket));
+    }
+
+    public static void Prefix(IServerPlayer player)
+    {
+        BarrelChoices.SetActor(player);
     }
 
     public static void Finalizer()
