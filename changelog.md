@@ -1,3 +1,7 @@
+## Version 3.0.2 (2026-12-30)
+
+- Checked and built against Vintage Story 1.22.8. Nothing else changed since 3.0.1
+
 ## Version 3.0.1 (2026-12-09)
 
 - Works alongside Handbook & Craft Opt, which has its own crafting grid recipe picker: the world setting `gridRecipePicker` (auto, polymorph, handbookopt or none) says which one runs, set with `/worldconfig gridRecipePicker polymorph` or in the world's settings. With both mods installed and nothing picked yet, both stay off and admins get a chat message on how to pick. Players need to rejoin after a change
